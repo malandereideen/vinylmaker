@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vinylmaker · makr.tools</title>
+    <link rel="stylesheet" href="fonts/fonts.css">
+    <link rel="stylesheet" href="brand.css">
+    <style>
+        :root {
+            /* Tool-Farben auf das makr.tools-Design-System gemappt */
+            --bg-color: var(--bg);
+            --panel-color: var(--surface);
+            --accent-color: var(--orange); /* Aktions-Akzent */
+            --text-color: var(--text);
+            /* --text-muted erbt aus brand.css */
+            --border-color: var(--border);
+            --input-bg: var(--surface-2);
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .app-shell { display: flex; flex: 1; min-height: 0; }
+
+        /* Sidebar Controls */
+        aside {
+            width: 360px;
+            background-color: var(--panel-color);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.2rem;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .control-group {
+            margin-bottom: 1.2rem;
+            background: var(--surface-2);
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: var(--input-bg);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+            margin-top: 5px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        .value-display {
+            float: right;
+            font-size: 0.9rem;
+            color: var(--text);
+            font-family: var(--font-mono);
+        }
+
+        /* File Input Styling */
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+
+        .file-upload input[type="file"] {
+            display: none;
+        }
+
+        .file-upload-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background-color: var(--input-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        .file-upload-label:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            background-color: rgba(255, 0, 85, 0.05);
+        }
+
+        /* Main Preview Area */
+        main {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        canvas {
+            max-width: 95%;
+            max-height: 95%;
+            box-shadow: 0 0 100px rgba(255, 0, 85, 0.1);
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: var(--on-orange);
+            border: none;
+            padding: 1rem;
+            border-radius: var(--radius);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: auto;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            background-color: var(--orange-deep);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            background-color: var(--border-color);
+            color: #777;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+        }
+        
+        .spinner {
+            width: 50px; height: 50px;
+            border: 5px solid var(--accent-color);
+            border-top: 5px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .status-text { margin-top: 1rem; font-weight: bold; color: var(--accent-color);}
+
+    </style>
+</head>
+<body>
+
+<header class="brand-header">
+    <a class="wordmark" href="https://makr.tools/">
+        <span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 16 9 5 9-5"/><path d="m3 12 9 5 9-5"/></svg></span>
+        makr<span class="dot">.</span>tools
+    </a>
+    <nav class="brand-nav">
+        <span class="badge badge--live">vinylmaker</span>
+        <button id="mkr-theme" type="button" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten" style="width:auto; margin-top:0; padding:6px 10px; line-height:1; background:transparent; color:var(--text); border:1px solid var(--border-strong); border-radius:var(--radius); cursor:pointer; text-transform:none;">☾</button>
+    </nav>
+</header>
+<script>
+    (function () {
+        var root = document.documentElement, KEY = 'mkr-theme';
+        var q = new URLSearchParams(location.search).get('theme');
+        var saved = q || localStorage.getItem(KEY);
+        if (saved) root.dataset.theme = saved;
+        var btn = document.getElementById('mkr-theme');
+        function sync() { btn.textContent = root.dataset.theme === 'dark' ? '☾' : '☀'; }
+        sync();
+        btn.addEventListener('click', function () {
+            root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+            localStorage.setItem(KEY, root.dataset.theme);
+            sync();
+        });
+    })();
+</script>
+
+<div class="app-shell">
+
+    <aside>
+        <h1>vinylmaker</h1>
+        <p class="subtitle">Audio → Spiral-Waveform (Plotter/Laser)</p>
+
+        <div class="file-upload">
+            <label for="audioFile" class="file-upload-label">
+                <span id="fileName">📂 MP3/WAV Laden</span>
+            </label>
+            <input type="file" id="audioFile" accept="audio/*">
+        </div>
+
+        <div class="control-group">
+            <label>Plattengröße <span class="value-display" id="val-diam">300 mm</span></label>
+            <input type="range" id="param-diameter" min="100" max="800" value="300">
+        </div>
+
+        <div class="control-group">
+            <label>Amplitude (Ausschlag) <span class="value-display" id="val-amp">5.0 mm</span></label>
+            <input type="range" id="param-amp" min="1.0" max="40.0" step="0.5" value="5.0">
+            <small style="color:var(--text-faint); display:block; margin-top:4px;">Wie wild die Welle ist.</small>
+        </div>
+
+        <div class="control-group">
+            <label>Rillenabstand (Pitch) <span class="value-display" id="val-pitch">8.0 mm</span></label>
+            <input type="range" id="param-pitch" min="1.0" max="50.0" step="1.0" value="8.0">
+            <small style="color:var(--text-faint); display:block; margin-top:4px;">Platz zwischen den Runden.</small>
+        </div>
+
+        <div class="control-group">
+            <label>Glättung (Smoothing) <span class="value-display" id="val-smooth">Mittel</span></label>
+            <input type="range" id="param-smooth" min="1" max="500" step="1" value="100">
+            <small style="color:var(--text-faint); display:block; margin-top:4px;">Wichtig für saubere Linien.</small>
+        </div>
+
+        <div class="control-group">
+            <label>Dichte (RPM Simulation) <span class="value-display" id="val-rpm">33 RPM</span></label>
+            <input type="range" id="param-rpm" min="10" max="100" step="1" value="33">
+            <small style="color:var(--text-faint); display:block; margin-top:4px;">Weniger = Langgezogene Wellen.</small>
+        </div>
+
+        <button id="btn-export" class="btn" disabled>SVG Downloaden</button>
+    </aside>
+
+    <main>
+        <div class="loading-overlay" id="loader">
+            <div class="spinner"></div>
+            <div class="status-text" id="status-text">Analysiere Wellenform...</div>
+        </div>
+        <canvas id="previewCanvas" width="1000" height="1000"></canvas>
+    </main>
+
+</div><!-- /app-shell -->
+
+    <script>
+        const ui = {
+            fileInput: document.getElementById('audioFile'),
+            fileName: document.getElementById('fileName'),
+            canvas: document.getElementById('previewCanvas'),
+            loader: document.getElementById('loader'),
+            status: document.getElementById('status-text'),
+            exportBtn: document.getElementById('btn-export'),
+            params: {
+                diameter: document.getElementById('param-diameter'),
+                amp: document.getElementById('param-amp'),
+                pitch: document.getElementById('param-pitch'),
+                smooth: document.getElementById('param-smooth'),
+                rpm: document.getElementById('param-rpm')
+            },
+            displays: {
+                diameter: document.getElementById('val-diam'),
+                amp: document.getElementById('val-amp'),
+                pitch: document.getElementById('val-pitch'),
+                smooth: document.getElementById('val-smooth'),
+                rpm: document.getElementById('val-rpm')
+            }
+        };
+
+        let audioBuffer = null;
+        // Speichere geglättete Daten zwischen, um Performance zu sparen
+        let processedDataCache = null; 
+        let lastSmoothValue = -1;
+
+        const ctx = ui.canvas.getContext('2d');
+        let audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        ui.fileInput.addEventListener('change', handleFileUpload);
+        ui.exportBtn.addEventListener('click', exportSVG);
+
+        Object.keys(ui.params).forEach(key => {
+            ui.params[key].addEventListener('input', () => {
+                updateLabels();
+                if (audioBuffer) requestAnimationFrame(drawPreview);
+            });
+            // Wenn Slider losgelassen wird (change), cache neu berechnen falls nötig
+            ui.params[key].addEventListener('change', () => {
+                 if (key === 'smooth' && audioBuffer) {
+                     processedDataCache = null; // Reset Cache
+                     drawPreview();
+                 }
+            });
+        });
+
+        function updateLabels() {
+            ui.displays.diameter.innerText = ui.params.diameter.value + ' mm';
+            ui.displays.amp.innerText = ui.params.amp.value + ' mm';
+            ui.displays.pitch.innerText = ui.params.pitch.value + ' mm';
+            ui.displays.rpm.innerText = ui.params.rpm.value + ' RPM';
+            
+            const s = parseInt(ui.params.smooth.value);
+            let sText = "Aus";
+            if(s > 1) sText = "Leicht";
+            if(s > 50) sText = "Mittel";
+            if(s > 200) sText = "Stark";
+            if(s > 400) sText = "Ultra";
+            ui.displays.smooth.innerText = `${sText} (${s})`;
+        }
+
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            ui.fileName.innerText = file.name;
+            ui.loader.style.display = 'flex';
+            ui.status.innerText = "Lese Audio...";
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                processedDataCache = null; // Reset Cache bei neuer Datei
+                
+                ui.loader.style.display = 'none';
+                ui.exportBtn.disabled = false;
+                drawPreview();
+            } catch (err) {
+                alert("Fehler: " + err.message);
+                ui.loader.style.display = 'none';
+            }
+        }
+
+        // Hilfsfunktion: Moving Average für Glättung
+        function smoothArray(data, windowSize) {
+            if (windowSize <= 1) return data;
+            const smoothed = new Float32Array(data.length);
+            let sum = 0;
+            
+            // Initial Window
+            for(let i=0; i<windowSize && i<data.length; i++) sum += data[i];
+
+            for(let i=0; i<data.length; i++) {
+                // Remove old
+                if(i - windowSize >= 0) sum -= data[i - windowSize];
+                // Add new (looking ahead)
+                if(i + windowSize < data.length) sum += data[i + windowSize]; // Einfacherer Look-ahead Fake
+                else sum += 0; // Padding
+
+                smoothed[i] = sum / windowSize; // Ungefähre Glättung, reicht visuell
+            }
+            return smoothed;
+        }
+
+        function getPoints(isExport) {
+            if (!audioBuffer) return { points: [], maxRadius: 0 };
+
+            const diameter = parseFloat(ui.params.diameter.value);
+            const margin = 5; // Kleiner fixer Rand
+            const rpm = parseFloat(ui.params.rpm.value);
+            const pitch = parseFloat(ui.params.pitch.value);
+            const amplitude = parseFloat(ui.params.amp.value);
+            const smoothWindow = parseInt(ui.params.smooth.value);
+
+            // Daten holen
+            let data = audioBuffer.getChannelData(0);
+
+            // Glättung anwenden (nur wenn Cache leer oder Smooth-Wert geändert)
+            // Für Preview nutzen wir einfach die Rohdaten mit Skip, 
+            // aber für schöne Kurven müssen wir eigentlich glätten.
+            // Um die Performance hoch zu halten, glätten wir on-the-fly oder vereinfacht.
+            
+            // Sampling Rate bestimmen
+            // Für SVG Export wollen wir schöne Kurven -> Hohe Sampling Rate
+            // Für Canvas Preview reicht weniger.
+            const sampleRate = audioBuffer.sampleRate;
+            const duration = audioBuffer.duration;
+            
+            // Schrittweite: Plotter hassen zu viele Punkte (Tintenflecken).
+            // Wir müssen einen guten Mittelweg finden.
+            // "Resample" auf ca. 500-1000 Punkte pro Umdrehung ist meist gut für Plotter.
+            const pointsPerRotation = isExport ? 1000 : 300; 
+            const samplesPerRotation = sampleRate * (60 / rpm);
+            const step = Math.floor(samplesPerRotation / pointsPerRotation);
+            
+            const startRadius = (diameter / 2) - margin;
+            const totalRotations = (duration / 60) * rpm;
+            
+            const points = [];
+            
+            // Einfacher Moving Average während des Loops, um Speicher zu sparen
+            for (let i = 0; i < data.length; i += step) {
+                
+                // On-the-fly Glättung: Nimm den Durchschnitt der umliegenden 'smoothWindow' Samples
+                let val = 0;
+                if (smoothWindow > 1) {
+                    let count = 0;
+                    // Wir nehmen nur Stichproben um den Punkt herum für Speed
+                    const localStart = Math.max(0, i - smoothWindow);
+                    const localEnd = Math.min(data.length, i + smoothWindow);
+                    // Grobe Annäherung durch Schrittweite im Smoothing
+                    const smoothStep = Math.max(1, Math.floor(smoothWindow/10)); 
+                    
+                    for(let j=localStart; j<localEnd; j+=smoothStep) {
+                        val += data[j];
+                        count++;
+                    }
+                    val = val / count;
+                } else {
+                    val = data[i];
+                }
+
+                // Normalisierung etwas anheben, da Glättung Spitzen frisst
+                val = val * 1.5; 
+
+                const time = i / sampleRate;
+                const progress = time / duration;
+                
+                // Winkel
+                const angle = (rpm / 60) * 2 * Math.PI * time;
+                
+                // Radius verringern (Spiral In)
+                const currentBaseRadius = startRadius - (progress * (totalRotations * pitch));
+                
+                if (currentBaseRadius < 0) break;
+
+                // Visuelle Amplitude
+                const r = currentBaseRadius + (val * amplitude);
+
+                const x = r * Math.cos(angle);
+                const y = r * Math.sin(angle);
+
+                points.push({x, y});
+            }
+
+            return { points, radius: diameter/2 };
+        }
+
+        function drawPreview() {
+            if(!audioBuffer) return;
+            
+            const width = ui.canvas.width;
+            const height = ui.canvas.height;
+            const cx = width / 2;
+            const cy = height / 2;
+            
+            const { points, radius } = getPoints(false);
+            
+            // Skalierung für Canvas
+            const scale = (Math.min(width, height) / 2) / (radius * 1.1);
+
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, width, height);
+
+            // Plattenteller-Look
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * scale, 0, 2 * Math.PI);
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            if (points.length > 0) {
+                ctx.beginPath();
+                // Brand-Orange für den "Art"-Look
+                ctx.strokeStyle = '#F5821F';
+                ctx.lineWidth = 1.5; // Dicker für bessere Sichtbarkeit
+                
+                ctx.moveTo(cx + points[0].x * scale, cy + points[0].y * scale);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(cx + points[i].x * scale, cy + points[i].y * scale);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function exportSVG() {
+            ui.loader.style.display = 'flex';
+            ui.status.innerText = "Berechne Vektoren für Plotter...";
+
+            setTimeout(() => {
+                const { points, radius } = getPoints(true);
+                const sizeMM = parseFloat(ui.params.diameter.value);
+                
+                // SVG erstellen
+                let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${sizeMM}mm" height="${sizeMM}mm" viewBox="0 0 ${sizeMM} ${sizeMM}">`;
+                svg += `<!-- Plotter Settings: Amp=${ui.params.amp.value}, Pitch=${ui.params.pitch.value}, Smooth=${ui.params.smooth.value} -->`;
+                
+                // 1. Rahmen (Layer 1 - Rot - Schnitt)
+                svg += `<g id="cut_layer" stroke="red" stroke-width="0.1" fill="none">`;
+                svg += `<circle cx="${sizeMM/2}" cy="${sizeMM/2}" r="${sizeMM/2}" />`;
+                svg += `<circle cx="${sizeMM/2}" cy="${sizeMM/2}" r="3.5" />`; // Mittelloch
+                svg += `</g>`;
+
+                // 2. Waveform (Layer 2 - Schwarz/Blau - Stift)
+                svg += `<g id="plot_layer" stroke="black" stroke-width="0.2" fill="none" stroke-linejoin="round" stroke-linecap="round">`;
+                
+                if (points.length > 0) {
+                    let d = `M ${sizeMM/2 + points[0].x} ${sizeMM/2 + points[0].y}`;
+                    for (let i = 1; i < points.length; i++) {
+                        // Einfache Dezimalkürzung um Datei klein zu halten
+                        const px = (sizeMM/2 + points[i].x).toFixed(3);
+                        const py = (sizeMM/2 + points[i].y).toFixed(3);
+                        d += ` L ${px} ${py}`;
+                    }
+                    svg += `<path d="${d}" />`;
+                }
+                svg += `</g></svg>`;
+
+                const blob = new Blob([svg], {type: 'image/svg+xml'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `groove_art_${Date.now()}.svg`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                
+                ui.loader.style.display = 'none';
+            }, 100);
+        }
+
+        updateLabels();
+    </script>
+</body>
+</html>
