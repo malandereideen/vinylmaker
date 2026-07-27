@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-theme="dark">
+<html lang="de" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -567,6 +567,7 @@
                 a.download = `groove_art_${Date.now()}.svg`;
                 document.body.appendChild(a);
                 a.click();
+                if (window.makrZaehler) makrZaehler('export');
                 document.body.removeChild(a);
                 
                 ui.loader.style.display = 'none';
